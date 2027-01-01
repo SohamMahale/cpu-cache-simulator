@@ -1,7 +1,11 @@
-#include "cache.hpp"
+#include "hierarchy.hpp"
 #include <cassert>
 
 int main() {
+    Hierarchy levels(4, 4, 1, 8, 2, Policy::LRU);
+    for (auto address : {0, 3, 4, 0}) levels.access(address);
+    assert(levels.l1.stats().hits == 1 && levels.l1.stats().misses == 3);
+    assert(levels.l2.stats().hits == 1 && levels.memory_reads == 2);
     for (auto policy : {Policy::LRU, Policy::FIFO, Policy::Random}) {
         Cache cache(16, 4, 2, policy);
         for (auto address : {0, 8, 4, 12}) assert(!cache.access(address));
