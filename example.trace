@@ -1,0 +1,6 @@
+# Two blocks competing for one set in a 16-byte direct-mapped cache
+R 0x00
+W 3
+16
+0
+0x10
