@@ -12,6 +12,8 @@ int main() {
     }
     assert(back.l1_writebacks == 1 && back.memory_writes == 0);
     assert(through.l1_writebacks == 0 && through.memory_writes == 2);
+    assert(back.amat(1, 10, 90) == 71);
+    assert(through.amat(1, 10, 90) == 131);
     back.access(8);
     assert(back.memory_writes == 1 && back.memory_reads == 3);
     Cache dirty(16, 4);
@@ -21,6 +23,7 @@ int main() {
     for (auto address : {0, 3, 4, 0}) levels.access(address);
     assert(levels.l1.stats().hits == 1 && levels.l1.stats().misses == 3);
     assert(levels.l2.stats().hits == 1 && levels.memory_reads == 2);
+    assert(levels.amat(1, 10, 100) == 58.5);
     for (auto policy : {Policy::LRU, Policy::FIFO, Policy::Random}) {
         Cache cache(16, 4, 2, policy);
         for (auto address : {0, 8, 4, 12}) assert(!cache.access(address));

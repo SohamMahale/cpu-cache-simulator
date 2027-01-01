@@ -2,7 +2,44 @@
 
 A trace-driven C++17 simulator for exploring how cache capacity, block size,
 associativity and replacement policy affect locality. Each run starts with an
-empty single-level cache and reports hits, misses, evictions and hit/miss rates.
+empty cache. Use single-level mode for locality studies or L1/L2 mode to
+compare memory traffic and average memory access time (AMAT).
+
+## L1/L2 and write policies
+
+After building below, run this four-access [write trace](writes.trace).
+
+```powershell
+.\cache.exe hierarchy 4 4 1 8 1 lru both 1 10 100 writes.trace
+```
+
+| Policy | L1 dirty evictions | L2 lookups | Memory reads | Memory writes | AMAT (cycles) |
+|---|---:|---:|---:|---:|---:|
+| Write-back | 1 | 4 | 3 | 1 | 111 |
+| Write-through | 0 | 4 | 3 | 2 | 136 |
+
+Two stores touch the same block. Write-back combines them into one dirty
+line. Reading address 4 pushes that line into L2, then reading address 8
+evicts it to memory. Write-through sends both stores to memory immediately.
+
+```text
+cache hierarchy BLOCK L1_BYTES L1_WAYS L2_BYTES L2_WAYS lru|fifo|random wb|wt|both L1_CYC L2_CYC MEM_CYC TRACE ...
+```
+
+Both levels share block size, replacement and write policy. They allocate
+on writes and do not enforce inclusion. A bare address means a read.
+L2 counts include demand requests, forwarded stores and dirty L1 evictions.
+Dirty victims are processed before demand fills. A full-line write-back
+miss installs the line without reading memory. Write-through combines a
+store and any required fill into one L2 lookup. Dirty lines remaining at
+trace end are not flushed.
+
+**AMAT** = L1 cycles + (L2 lookups × L2 cycles + memory transactions ×
+memory cycles) / CPU accesses. Each cost is incremental. Reads and writes
+use the same memory cost and all transactions are serialized. For the
+write-back example this gives 1 + (4 × 10 + 4 × 100) / 4 = 111 cycles.
+The example costs are illustrative. The model omits write buffers, overlap,
+prefetching and coherence.
 
 ## What changes the hit rate?
 
@@ -71,7 +108,7 @@ vary across standard library implementations.
 
 Trace replay uses O(W) time per access and O(capacity / block size) cache
 storage, plus the current input line. The model counts cache events. It
-does not simulate writebacks, prefetching, coherence, timing or CPU cycles.
+reports timing and write traffic only in hierarchy mode.
 These synthetic results describe the simulated configurations only.
 
 ## Run tests and reproduce the table

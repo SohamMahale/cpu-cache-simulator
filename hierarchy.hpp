@@ -8,6 +8,14 @@ struct Hierarchy {
     Write mode;
     std::uint64_t memory_reads = 0, memory_writes = 0, l1_writebacks = 0;
 
+    double amat(double l1_cycles, double l2_cycles, double memory_cycles) const {
+        auto first = l1.stats(), second = l2.stats();
+        auto requests = first.hits + first.misses;
+        if (!requests) throw std::logic_error("AMAT requires at least one access");
+        return l1_cycles + (l2_cycles * (second.hits + second.misses)
+               + memory_cycles * (memory_reads + memory_writes)) / requests;
+    }
+
     Hierarchy(std::uint64_t block, std::uint64_t size1, std::uint64_t ways1,
               std::uint64_t size2, std::uint64_t ways2, Policy policy,
               Write mode = Write::Back)
