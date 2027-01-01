@@ -19,7 +19,7 @@ int main(int argc, char** argv) try {
             auto policy = name == "lru" ? Policy::LRU :
                           name == "fifo" ? Policy::FIFO : Policy::Random;
             Cache cache(bytes, block, ways, policy);
-            trace::replay([&](uint64_t addr) { cache.access(addr); }, argv[i]);
+            trace::replay([&](uint64_t addr, bool) { cache.access(addr); }, argv[i]);
             auto s = cache.stats();
             auto total = s.hits + s.misses;
             cout << quoted(argv[i], '"', '"') << ',' << bytes << ',' << block << ','

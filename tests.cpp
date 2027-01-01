@@ -2,6 +2,21 @@
 #include <cassert>
 
 int main() {
+    Hierarchy back(4, 4, 1, 8, 1, Policy::LRU);
+    Hierarchy through(4, 4, 1, 8, 1, Policy::LRU, Write::Through);
+    for (auto* h : {&back, &through}) {
+        h->access(0, true);
+        h->access(1, true);
+        h->access(4);
+        assert(h->memory_reads == 2);
+    }
+    assert(back.l1_writebacks == 1 && back.memory_writes == 0);
+    assert(through.l1_writebacks == 0 && through.memory_writes == 2);
+    back.access(8);
+    assert(back.memory_writes == 1 && back.memory_reads == 3);
+    Cache dirty(16, 4);
+    dirty.lookup(7, true);
+    assert(dirty.lookup(20, false).writeback == 4);
     Hierarchy levels(4, 4, 1, 8, 2, Policy::LRU);
     for (auto address : {0, 3, 4, 0}) levels.access(address);
     assert(levels.l1.stats().hits == 1 && levels.l1.stats().misses == 3);

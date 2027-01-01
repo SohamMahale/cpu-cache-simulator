@@ -36,10 +36,11 @@ void replay(Consumer consume, const string& path) {
         string token, extra;
         if (!(fields >> token)) continue;
         try {
-            if ((token == "R" || token == "W") && !(fields >> token))
+            bool write = token == "W";
+            if ((token == "R" || write) && !(fields >> token))
                 throw invalid_argument("Missing address");
             if (fields >> extra) throw invalid_argument("Unexpected field: " + extra);
-            consume(number(token));
+            consume(number(token), write);
             seen = true;
         } catch (const invalid_argument& e) {
             throw runtime_error(path + ":" + to_string(row) + ": " + e.what());
