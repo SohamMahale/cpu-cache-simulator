@@ -2,6 +2,26 @@
 #include <cassert>
 
 int main() {
+    for (auto policy : {Policy::LRU, Policy::FIFO, Policy::Random}) {
+        Cache cache(16, 4, 2, policy);
+        for (auto address : {0, 8, 4, 12}) assert(!cache.access(address));
+        assert(cache.access(0));
+        assert(!cache.access(16));
+        assert(cache.access(4) && cache.access(12));
+        assert(cache.stats().evictions == 1);
+        bool kept = cache.access(0);
+        if (policy == Policy::LRU) assert(kept);
+        if (policy == Policy::FIFO) assert(!kept);
+    }
+    Cache a(8, 4, 2, Policy::Random), b(8, 4, 2, Policy::Random);
+    for (int i = 0; i < 500; ++i)
+        assert(a.access(i % 12) == b.access(i % 12));
+    for (auto ways : {0, 3, 8}) {
+        try {
+            Cache invalid(16, 4, ways);
+            assert(false);
+        } catch (const std::invalid_argument&) {}
+    }
     Cache direct(16, 4);
     assert(!direct.access(0));
     assert(direct.access(3));
